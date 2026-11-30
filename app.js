@@ -36,7 +36,7 @@ async function loadPreviewIdentity() {
     const state = await window.twitchPreview.read(account.id, previewToken, channel);
     if (version !== previewVersion) return;
     previewIdentity = state;
-    let notice = "";
+    let notice = channel ? "Канал Streamer.bot: @" + channel.login : "";
     if (!channel) notice = "Ожидаем подключение Twitch-канала в Streamer.bot.";
     else if (!state.inChannel && account.id !== channel.id) notice = "Бейджи канала появятся после сообщения в чате @" + channel.login + ".";
     byId("previewStatus").textContent = notice;
