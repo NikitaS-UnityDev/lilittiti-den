@@ -27,3 +27,6 @@ label{font-size:.9rem;color:var(--muted)}select{margin-left:.25rem}
 .locked::after{display:none}.locked .lock{font-size:1.1rem;color:var(--muted);filter:grayscale(1)}
 .locked h2{font:normal 1rem/1.25 "Segoe UI",sans-serif;color:var(--muted);margin:0}
 @media(max-width:650px){.account{flex-direction:column;align-items:flex-end}#identity{font-size:.85rem;text-align:right}}
+#preview{width:100%;height:9rem;border:1px solid var(--line);border-radius:.65rem;background:#332a35;margin-bottom:1rem}
+.tabs{flex-wrap:wrap}.save,#avatar,#bubble,#clearBadge{margin:1rem 0}.save{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.card button{margin-top:.65rem}.card button[aria-pressed=true]{color:var(--pink);border-color:var(--pink)}
+#items{margin-bottom:1rem}
