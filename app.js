@@ -8,26 +8,41 @@ let profileBusy = false, refreshAfter = 0, refreshTimer;
 const refreshCooldownMs = 10000;
 const defaults = () => ({badge:null, avatar:"default", bubble:"default"});
 let draft = defaults(), loaded = false, saving = false;
+let previewIdentity = {}, previewToken = null, previewReadAt = 0, previewVersion = 0;
+function twitchAccount() {
+  const identity = user?.identities?.find(i => i.provider === "twitch");
+  const meta = identity?.identity_data || user?.user_metadata || {};
+  return {id:meta.sub || meta.provider_id || identity?.id, name:meta.preferred_username || meta.nickname ||
+    meta.name || meta.full_name || "Зритель", avatar:meta.picture || meta.avatar_url};
+}
 function updatePreview() {
-  const doc = byId("preview").contentDocument;
-  const row = doc?.querySelector(".row");
-  if (!row) return;
-  const meta = user?.identities?.find(i => i.provider === "twitch")?.identity_data || user?.user_metadata;
-  const name = meta?.nickname || meta?.name || meta?.full_name || "Зритель";
-  row.querySelector(".name").textContent = name;
-  const avatar = row.querySelector(".avatar");
-  avatar.textContent = Array.from(name)[0];
-  const url = meta?.picture || meta?.avatar_url;
-  if (url?.startsWith("https://")) {
-    const img = doc.createElement("img");
-    img.alt = ""; img.src = url; avatar.append(img);
+  const frame = byId("preview").contentDocument?.defaultView;
+  if (!frame?.renderChatPreview) return;
+  const account = twitchAccount();
+  frame.renderChatPreview({...account, ...previewIdentity, name:previewIdentity.name || account.name,
+    avatar:previewIdentity.avatar || account.avatar, channelId:window.wardrobeConfig.channelId},
+    draft, items.find(i => i.id === draft.badge));
+}
+async function loadPreviewIdentity() {
+  const account = twitchAccount();
+  if (!user || !account.id || Date.now() - previewReadAt < 10000) return;
+  const version = ++previewVersion;
+  previewReadAt = Date.now();
+  try {
+    const state = await window.twitchPreview.read(account.id, previewToken);
+    if (version !== previewVersion) return;
+    previewIdentity = state;
+    byId("channelBadges").hidden = !!state.canRead;
+    let notice = "";
+    if (state.canRead && !state.inChannel) notice = "Канальные бейджи временно недоступны. Попробуй обновить профиль.";
+    else if (state.twitchBadges.some(b => !b.imageUrl)) notice = "Часть значков Twitch пока не загрузилась.";
+    byId("previewStatus").textContent = notice;
+    updatePreview();
+  } catch {
+    if (version !== previewVersion) return;
+    byId("previewStatus").textContent = "Не удалось обновить оформление Twitch.";
+    byId("channelBadges").hidden = !!previewIdentity.canRead;
   }
-  const item = items.find(i => i.id === draft.badge);
-  const badge = row.querySelector(".badge");
-  badge.hidden = !item;
-  badge.textContent = item ? (/чул|носк|гольф/i.test(item.name) ? "🧦 " : "🩲 ") + item.name : "";
-  if (item) badge.dataset.rarity = item.rarity;
-  window.chatAppearance.apply(row,draft,"white");
 }
 byId("preview").addEventListener("load",updatePreview);
 const status = message => { byId("status").textContent = message; };
@@ -159,7 +174,7 @@ async function loadAppearance(owner) {
     if (user === owner) byId("saved").textContent = "Оформление недоступно. Обнови профиль после подключения базы.";
   }
 }
-byId("refresh").onclick = () => { loadProfile(); if (user && !loaded) loadAppearance(user); };
+byId("refresh").onclick = () => { loadProfile(); loadPreviewIdentity(); if (user && !loaded) loadAppearance(user); };
 render();
 
 const {url, publishableKey} = window.wardrobeConfig;
@@ -170,7 +185,17 @@ if (!url || !publishableKey) {
   client = window.supabase.createClient(url, publishableKey, {auth: {flowType: "pkce"}});
   client.auth.onAuthStateChange((event, session) => {
     const nextUser = session?.user || null;
-    if (user !== undefined && nextUser?.id === user?.id) return;
+    if (user !== undefined && nextUser?.id === user?.id) {
+      if (session?.provider_token && previewToken !== session.provider_token) {
+        previewToken = session.provider_token; previewReadAt = 0;
+        loadPreviewIdentity();
+      }
+      return;
+    }
+    ++previewVersion;
+    previewToken = session?.provider_token || null; previewReadAt = 0; previewIdentity = {};
+    byId("channelBadges").hidden = true;
+    byId("previewStatus").textContent = "";
     ++request;
     clearTimeout(refreshTimer);
     profileBusy = false; refreshAfter = 0;
@@ -179,16 +204,25 @@ if (!url || !publishableKey) {
     draft = defaults(); loaded = false; saving = false;
     byId("saved").textContent = "";
     render();
-    if (user) { setTimeout(loadProfile, 0); loadAppearance(user); }
+    if (user) { setTimeout(loadProfile, 0); loadAppearance(user); loadPreviewIdentity(); }
     else status("Войди через Twitch, чтобы увидеть свой баланс и выпавшие предметы.");
   });
+  function signIn() {
+    return client.auth.signInWithOAuth({provider:"twitch", options:{
+      scopes:"chat:read", redirectTo:new URL("./", location.href).href
+    }});
+  }
+  byId("channelBadges").onclick = async () => {
+    try {
+      const {error} = await signIn();
+      if (error) throw error;
+    } catch { byId("previewStatus").textContent = "Не удалось открыть Twitch."; }
+  };
   byId("auth").onclick = async () => {
     byId("auth").disabled = true;
     try {
       const result = user ? await client.auth.signOut({scope: "local"}) :
-        await client.auth.signInWithOAuth({provider: "twitch", options: {
-          redirectTo: new URL("./", location.href).href
-        }});
+        await signIn();
       if (result.error) throw result.error;
     } catch {
       status("Не удалось выполнить запрос к Twitch. Проверь подключение и попробуй снова.");
