@@ -54,8 +54,6 @@ window.chatIdentity = (() => {
   function subscriberMark() {
     const mark = element("span", "subscriber-mark");
     mark.setAttribute("role", "img");
-    mark.setAttribute("aria-label", "Подписчик Twitch");
-    mark.title = "Подписчик Twitch";
     return mark;
   }
 
@@ -94,8 +92,13 @@ window.chatIdentity = (() => {
     else if (rank === 2 || names.has("vip")) role = "vip";
     else if (subscribed) role = "subscriber";
     header.dataset.role = role;
-    header.closest(".row").classList.toggle("subscriber", subscribed);
-    return subscribed || role === "broadcaster";
+    const member = subscribed || role === "broadcaster";
+    const row = header.closest(".row");
+    row.classList.toggle("channel-member", member);
+    const mark = row.querySelector(".subscriber-mark");
+    mark.title = role === "broadcaster" ? "Владелец канала Twitch" : "Подписчик Twitch";
+    mark.setAttribute("aria-label", mark.title);
+    return member;
   }
 
   return { twitchColor, avatar, badge, showTwitch, subscriberMark };
