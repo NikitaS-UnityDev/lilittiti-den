@@ -21,3 +21,9 @@ label{font-size:.9rem;color:var(--muted)}select{margin-left:.25rem}
 .meta{color:var(--muted);font-size:.88rem;margin-top:auto}.card img{max-height:85px;max-width:100%;object-fit:contain;margin:.6rem 0 0}
 @media(max-width:650px){.hero{grid-template-columns:1fr;gap:1.5rem}.ticket{display:flex;gap:1.4rem;padding:1.3rem;transform:none}.ticket div+div{border:0;padding:0;margin:0}dd{font-size:2rem}.controls{align-items:flex-start}#items{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:.8rem}.card h2{font-size:1.16rem}.bar{gap:.5rem}.brand{font-size:1.05rem}#auth{font-size:.9rem}}
 @media(max-width:340px){#items{grid-template-columns:1fr}}
+.account{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.5rem 1rem;padding:.5rem 0}
+#identity{font-size:.95rem;color:var(--ink);overflow-wrap:anywhere}
+.card.locked{background:#241f26;border-style:dashed;justify-content:space-between}
+.locked::after{display:none}.locked .lock{font-size:1.1rem;color:var(--muted);filter:grayscale(1)}
+.locked h2{font:normal 1rem/1.25 "Segoe UI",sans-serif;color:var(--muted);margin:0}
+@media(max-width:650px){.account{flex-direction:column;align-items:flex-end}#identity{font-size:.85rem;text-align:right}}

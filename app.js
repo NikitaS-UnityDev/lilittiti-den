@@ -14,24 +14,38 @@ function element(tag, className, text) {
 }
 
 function render() {
+  const twitch = user?.identities?.find(identity => identity.provider === "twitch")?.identity_data;
+  const metadata = twitch || user?.user_metadata;
+  const login = metadata?.name || metadata?.preferred_username || metadata?.full_name || metadata?.nickname;
+  byId("identity").hidden = !user;
+  byId("identity").textContent = user ? (login ? "Вход через Twitch · " + login : "Вход через Twitch") : "";
   byId("auth").textContent = user ? "Выйти" : "Войти через Twitch";
   byId("refresh").hidden = !user;
   byId("owned").disabled = !profile;
   if (!profile) onlyOwned = false;
   byId("owned").setAttribute("aria-pressed", String(onlyOwned));
   byId("all").setAttribute("aria-pressed", String(!onlyOwned));
-  byId("souls").textContent = profile ? numbers.format(BigInt(profile.souls)) : "—";
+  byId("souls").textContent = profile?.souls != null ? numbers.format(BigInt(profile.souls)) : "—";
   const inventory = profile?.inventory || {};
   const collected = items.filter(i => inventory[i.id] > 0).length;
   byId("progress").textContent = profile ? collected + " / " + items.length : "—";
   const cards = document.createDocumentFragment();
-  for (const item of items) {
+  const ordered = user && !profile ? [] : [...items].sort((a, b) => Number(inventory[b.id] > 0) - Number(inventory[a.id] > 0));
+  for (const item of ordered) {
     if (byId("rarity").value && item.rarity !== byId("rarity").value) continue;
     const copies = inventory[item.id] || 0;
     if (onlyOwned && !copies) continue;
     const card = element("li", "card", "");
     card.dataset.rarity = item.rarity;
     card.append(element("span", "rarity", rarityNames.get(item.rarity)));
+    if (!copies) {
+      card.classList.add("locked");
+      const lock = element("span", "lock", "🔒");
+      lock.setAttribute("aria-hidden", "true");
+      card.append(lock, element("h2", "", user ? "Не разблокировано" : "Скрытый предмет"));
+      cards.append(card);
+      continue;
+    }
     if (item.image) {
       const img = document.createElement("img");
       img.src = item.image;
@@ -40,11 +54,10 @@ function render() {
       card.append(img);
     }
     card.append(element("h2", "", item.name));
-    const detail = profile ? (copies ? " · В коллекции ×" + copies : " · Ещё не выпал") : "";
-    card.append(element("span", "meta", "#" + item.id + detail));
+    card.append(element("span", "meta", "#" + item.id + " · В коллекции ×" + copies));
     cards.append(card);
   }
-  byId("empty").hidden = cards.childElementCount > 0;
+  byId("empty").hidden = cards.childElementCount > 0 || !profile;
   byId("empty").textContent = collected ? "Предметов этой редкости пока нет." : "Коллекция пока пуста. Предметы выпадают по команде !гача.";
   byId("items").replaceChildren(cards);
 }
@@ -58,7 +71,7 @@ async function loadProfile() {
     const { data, error } = await client.rpc("my_wardrobe");
     if (current !== request) return;
     if (error) throw error;
-    profile = data;
+    profile = data || { souls: null, inventory: {} };
     status(data ? "Данные бота от " + new Date(data.updated_at).toLocaleString("ru") :
       "Бот ещё не передал данные этого аккаунта. После !отметка или !гача обнови профиль через минуту.");
   } catch {
