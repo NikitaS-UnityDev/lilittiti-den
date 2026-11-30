@@ -35,11 +35,16 @@ window.chatIdentity = (() => {
 
   function badge(item, showNames, imageUrl) {
     const node = element("span", "badge");
-    node.title = item.name;
+    const rarity = window.wardrobeCatalog?.rarities.find(r => r.id === item.rarity)?.name;
+    node.title = rarity ? item.name + " · " + rarity : item.name;
+    node.setAttribute("aria-label", node.title);
     node.dataset.rarity = item.rarity;
     const icon = element("span", "icon", /чул|носк|гольф/i.test(item.name) ? "🧦" : "🩲");
     node.append(icon);
-    if (showNames) node.append(document.createTextNode(item.name));
+    if (showNames) {
+      node.append(element("span", "badge-name", item.name));
+      if (rarity) node.append(element("span", "badge-tier", rarity));
+    }
     const img = new Image();
     img.alt = item.name;
     img.onload = () => icon.replaceWith(img);

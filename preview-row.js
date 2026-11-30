@@ -3,13 +3,13 @@
   const row = document.querySelector(".row");
   const header = row.querySelector(".header");
   const author = row.querySelector(".author");
+  const equipment = row.querySelector(".equipment");
   let previousAccount, previousBadges, previousItem, roleSkin = "white";
 
   window.renderChatPreview = (viewer, draft, item) => {
     const account = JSON.stringify([viewer.id, viewer.name, viewer.avatar]);
     if (account !== previousAccount) {
       previousAccount = account;
-      previousItem = undefined;
       const name = document.createElement("strong");
       name.className = "name";
       name.textContent = viewer.name;
@@ -30,8 +30,8 @@
     }
     if (item?.id !== previousItem) {
       previousItem = item?.id;
-      author.querySelector(".badge")?.remove();
-      if (item) author.append(window.chatIdentity.badge(item, true, item.image));
+      equipment.replaceChildren();
+      if (item) equipment.append(window.chatIdentity.badge(item, true, item.image));
     }
     window.chatAppearance.apply(row, draft, roleSkin);
   };

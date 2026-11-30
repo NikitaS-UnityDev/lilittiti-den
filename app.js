@@ -8,6 +8,10 @@ let profileBusy = false, refreshAfter = 0, refreshTimer;
 const refreshCooldownMs = 10000;
 const defaults = () => ({badge:null, avatar:"default", bubble:"default"});
 let draft = defaults(), loaded = false, saving = false;
+let savedStyle = defaults(), appearanceRequest = 0;
+function equippedId(style) {
+  return style.badge ?? profile?.chat_badge ?? "";
+}
 let previewIdentity = {}, previewToken = null, previewReadAt = 0, previewVersion = 0;
 function twitchAccount() {
   const identity = user?.identities?.find(i => i.provider === "twitch");
@@ -21,7 +25,7 @@ function updatePreview() {
   const account = twitchAccount();
   frame.renderChatPreview({...account, ...previewIdentity, name:previewIdentity.name || account.name,
     avatar:previewIdentity.avatar || account.avatar},
-    draft, items.find(i => i.id === draft.badge));
+    draft, items.find(i => i.id === equippedId(draft)));
 }
 async function loadPreviewIdentity() {
   const account = twitchAccount();
@@ -71,6 +75,9 @@ function render() {
   updatePreview();
   byId("souls").textContent = profile?.souls != null ? numbers.format(BigInt(profile.souls)) : "—";
   const inventory = profile?.inventory || {};
+  const worn = loaded && profile ? items.find(i => i.id === equippedId(savedStyle)) : null;
+  byId("equipped").hidden = !user || !loaded || !profile;
+  byId("equipped").textContent = worn ? "Надето · " + worn.name + " · " + rarityNames.get(worn.rarity) : "Ничего не надето";
   const collected = items.filter(i => inventory[i.id] > 0).length;
   byId("progress").textContent = profile ? collected + " / " + items.length : "—";
   const cards = document.createDocumentFragment();
@@ -98,8 +105,14 @@ function render() {
     }
     card.append(element("h2", "", item.name));
     card.append(element("span", "meta", "#" + item.id + " · В коллекции ×" + copies));
-    const wear = element("button", "", item.id === draft.badge ? "Выбрано" : "Примерить");
-    wear.setAttribute("aria-pressed", String(item.id === draft.badge));
+    const selected = item.id === equippedId(draft);
+    if (item.id === worn?.id) {
+      card.classList.add("equipped");
+      card.append(element("span", "wear-status", "Надето"));
+    }
+    const wear = element("button", "", selected ? "В превью" : "Примерить");
+    wear.setAttribute("aria-pressed", String(selected));
+    wear.disabled = !loaded;
     wear.onclick = () => choose("badge",item.id);
     card.append(wear);
     cards.append(card);
@@ -153,30 +166,38 @@ byId("messageFrame").onchange = event => choose("bubble",event.target.value);
 byId("save").onclick = async () => {
   const owner = user;
   const selection = {...draft};
+  ++appearanceRequest;
   saving = true; render();
   try {
     const {error} = await client.rpc("save_chat_appearance",selection);
     if (error) throw error;
-    if (owner === user && JSON.stringify(draft) === JSON.stringify(selection)) byId("saved").textContent = "Оформление сохранено";
+    if (owner === user) {
+      savedStyle = selection;
+      if (JSON.stringify(draft) === JSON.stringify(selection)) byId("saved").textContent = "Оформление сохранено";
+    }
   } catch {
     if (owner === user) byId("saved").textContent = "Не удалось сохранить оформление. Проверь доступность предмета и попробуй ещё раз.";
   } finally { if (owner === user) { saving = false; render(); } }
 };
 async function loadAppearance(owner) {
-  const id = owner.identities?.find(i=>i.provider==="twitch")?.identity_data?.sub || owner.user_metadata?.sub;
+  if (saving) return;
+  const current = ++appearanceRequest;
+  const id = twitchAccount().id;
   try {
     if (!id) throw new Error("Missing Twitch identity");
     const value = await window.chatAppearance.read(id);
-    if (user !== owner) return;
-    draft = {...defaults(),...value};
+    if (user !== owner || current !== appearanceRequest) return;
+    const dirty = JSON.stringify(draft) !== JSON.stringify(savedStyle);
+    savedStyle = {...defaults(),...value};
+    if (!dirty) draft = {...savedStyle};
     loaded = true;
-    byId("saved").textContent = "";
+    if (!dirty) byId("saved").textContent = "";
     render();
   } catch {
-    if (user === owner) byId("saved").textContent = "Оформление недоступно. Обнови профиль после подключения базы.";
+    if (user === owner && current === appearanceRequest) byId("saved").textContent = "Не удалось загрузить оформление.";
   }
 }
-byId("refresh").onclick = () => { loadProfile(); loadPreviewIdentity(); if (user && !loaded) loadAppearance(user); };
+byId("refresh").onclick = () => { loadProfile(); loadPreviewIdentity(); if (user) loadAppearance(user); };
 render();
 
 const {url, publishableKey} = window.wardrobeConfig;
@@ -202,7 +223,7 @@ if (!url || !publishableKey) {
     profileBusy = false; refreshAfter = 0;
     user = nextUser;
     profile = null;
-    draft = defaults(); loaded = false; saving = false;
+    savedStyle = defaults(); draft = defaults(); loaded = false; saving = false;
     byId("saved").textContent = "";
     render();
     if (user) { setTimeout(() => { loadProfile(); loadPreviewIdentity(); }, 0); loadAppearance(user); }

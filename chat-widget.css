@@ -134,26 +134,33 @@ body {
 .emote { position: relative; display: inline-grid; vertical-align: middle; }
 .emote img { display: block; height: 1.55em; max-width: 100%; object-fit: contain; }
 .emote .overlay-emote { position: absolute; inset: 0; width: 100%; }
+.equipment { display: flex; justify-content: flex-end; min-width: 0; padding: 0 .82em .55em; }
+.equipment:empty, .system .equipment { display: none; }
 .badge {
+  --edge: #a79baa; --fill: #f3f0f4; --ink: #504956;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .3em;
   max-width: 100%;
   padding: .12em .55em;
-  border: 1px solid #d9bfc9;
+  border: 1px solid var(--edge);
+  border-inline-start-width: .28em;
   border-radius: .72em;
-  background: #fffafb;
-  color: #814b65;
+  background: var(--fill);
+  color: var(--ink);
   font-size: .65em;
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.badge[data-rarity="legendary"] { color: #805314; }
-.badge[data-rarity="epic"] { color: #754692; }
-.badge[data-rarity="rare"] { color: #38668a; }
-.badge[data-rarity="uncommon"] { color: #366e55; }
-.badge[data-rarity="cursed"] { color: #a13659; }
+.badge[data-rarity="uncommon"] { --edge: #529571; --fill: #e6f5e9; --ink: #265a3e; }
+.badge[data-rarity="rare"] { --edge: #588db7; --fill: #e5f2ff; --ink: #214f7b; }
+.badge[data-rarity="epic"] { --edge: #a476be; --fill: #f3e8ff; --ink: #663984; }
+.badge[data-rarity="legendary"] { --edge: #bd8a2c; --fill: #fff0c5; --ink: #6a470c; }
+.badge[data-rarity="cursed"] { --edge: #b85b71; --fill: #ffe6ec; --ink: #822b47; }
+.badge-name { min-width: 0; max-width: 100%; }
+.badge-tier { padding-inline-start: .4em; border-inline-start: 1px solid var(--edge); font-weight: 500; }
 .badge img { width: 1.45em; height: 1.45em; object-fit: contain; }
 .text { margin: 0; padding: .37em .66em .49em; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -268,7 +275,6 @@ body {
   box-shadow: none;
 }
 .row[data-variant="white"] .avatar { background: #eeeef2; color: #57545e; border-color: #cdcbd1; }
-.row:not([data-variant="pink"]) .badge { background: #faf9fc; border-color: #dedce2; }
 .row:not([data-variant="pink"]) .credentials:has(img) {
   padding: .18em .32em;
   border: 1px solid var(--rim);

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1e1820"><title>Lilittiti Den — кабинет зрителя</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=equipment">
   <script defer src="config.js?v=bot-channel"></script><script defer src="catalog.js"></script>
-  <script defer src="vendor/supabase.js"></script><script defer src="appearance.js"></script><script defer src="twitch-preview.js?v=bot-channel"></script><script defer src="app.js?v=bot-channel"></script>
+  <script defer src="vendor/supabase.js"></script><script defer src="appearance.js"></script><script defer src="twitch-preview.js?v=bot-channel"></script><script defer src="app.js?v=equipment"></script>
 </head>
 <body>
 <header><div class="wrap bar"><span class="brand"><span aria-hidden="true">♢</span> Lilittiti Den</span>
@@ -16,13 +16,13 @@
 <button id="refresh" hidden>Обновить профиль</button></div>
 <dl class="ticket"><div><dt>Баланс душ</dt><dd id="souls">—</dd></div>
 <div><dt>Собрано предметов</dt><dd id="progress">—</dd></div></dl></section>
-<section aria-label="Пример оформления"><h2>Превью чата</h2><iframe id="preview" src="chat-preview.html" title="Так выглядит твоё сообщение"></iframe>
+<section aria-label="Пример оформления"><h2>Превью чата</h2><iframe id="preview" src="chat-preview.html?v=equipment" title="Так выглядит твоё сообщение"></iframe>
 <span id="previewStatus" role="status"></span></section>
 <section aria-label="Оформление чата"><div class="controls"><div class="tabs" role="group" aria-label="Раздел">
 <button data-panel="wardrobe" aria-pressed="true">Гардероб</button><button data-panel="avatar" aria-pressed="false">Аватар</button><button data-panel="bubble" aria-pressed="false">Сообщение</button></div>
 <label id="filter">Редкость <select id="rarity"><option value="">Все редкости</option></select></label></div>
 <div class="save"><button id="save" disabled>Сохранить оформление</button><span id="saved" role="status"></span></div>
-<div id="wardrobe"><div id="badgeActions" hidden><button id="clearBadge">Снять значок</button> <button id="chatBadge">Из команды чата</button></div><ul id="items"></ul></div>
+<div id="wardrobe"><p id="equipped" hidden></p><div id="badgeActions" hidden><button id="clearBadge">Снять значок</button> <button id="chatBadge">Из команды чата</button></div><ul id="items"></ul></div>
 <div id="avatar" hidden><label>Рамка аватара <select id="avatarFrame"><option value="default">Стандартная</option><option value="pearl">Жемчуг</option><option value="halo">Ореол</option></select></label></div>
 <div id="bubble" hidden><label>Рамка сообщения <select id="messageFrame"><option value="default">По роли в чате</option><option value="white">Белая</option><option value="blush">Румянец</option><option value="pink">Кружево</option></select></label></div>
 </section>
