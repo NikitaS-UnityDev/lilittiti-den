@@ -33,23 +33,30 @@ window.chatIdentity = (() => {
     return node;
   }
 
-  function badge(item, showNames, imageUrl) {
+  function badge(item, imageUrl) {
     const node = element("span", "badge");
     const rarity = window.wardrobeCatalog?.rarities.find(r => r.id === item.rarity)?.name;
     node.title = rarity ? item.name + " · " + rarity : item.name;
     node.setAttribute("aria-label", node.title);
+    node.setAttribute("role", "img");
     node.dataset.rarity = item.rarity;
     const icon = element("span", "icon", /чул|носк|гольф/i.test(item.name) ? "🧦" : "🩲");
     node.append(icon);
-    if (showNames) {
-      node.append(element("span", "badge-name", item.name));
-      if (rarity) node.append(element("span", "badge-tier", rarity));
+    if (typeof imageUrl === "string" && imageUrl) {
+      const img = new Image();
+      img.alt = "";
+      img.onload = () => icon.replaceWith(img);
+      img.src = imageUrl;
     }
-    const img = new Image();
-    img.alt = item.name;
-    img.onload = () => icon.replaceWith(img);
-    if (imageUrl) img.src = imageUrl;
     return node;
+  }
+
+  function subscriberMark() {
+    const mark = element("span", "subscriber-mark");
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", "Подписчик Twitch");
+    mark.title = "Подписчик Twitch";
+    return mark;
   }
 
   function badgeList(raw) {
@@ -87,8 +94,9 @@ window.chatIdentity = (() => {
     else if (rank === 2 || names.has("vip")) role = "vip";
     else if (subscribed) role = "subscriber";
     header.dataset.role = role;
+    header.closest(".row").classList.toggle("subscriber", subscribed);
     return subscribed || role === "broadcaster";
   }
 
-  return { twitchColor, avatar, badge, showTwitch };
+  return { twitchColor, avatar, badge, showTwitch, subscriberMark };
 })();
