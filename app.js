@@ -4,6 +4,8 @@ const {items, rarities} = window.wardrobeCatalog;
 const rarityNames = new Map(rarities.map(r => [r.id, r.name]));
 const numbers = new Intl.NumberFormat("ru");
 let client, user, profile, request = 0;
+let profileBusy = false, refreshAfter = 0, refreshTimer;
+const refreshCooldownMs = 10000;
 const defaults = () => ({badge:null, avatar:"default", bubble:"default"});
 let draft = defaults(), loaded = false, saving = false;
 function updatePreview() {
@@ -89,8 +91,9 @@ function render() {
 }
 
 async function loadProfile() {
+  if (!user || profileBusy || Date.now() < refreshAfter) return;
   const current = ++request;
-  if (!user) return;
+  profileBusy = true;
   byId("refresh").disabled = true;
   status("Загружаем гардероб…");
   try {
@@ -99,12 +102,14 @@ async function loadProfile() {
     if (error) throw error;
     profile = data || { souls: null, inventory: {} };
     status(data ? "Данные бота от " + new Date(data.updated_at).toLocaleString("ru") :
-      "Бот ещё не передал данные этого аккаунта. После !отметка или !гача обнови профиль через минуту.");
+      "Бот ещё не передал данные этого аккаунта. После первой награды в чате подожди 10 секунд и обнови профиль.");
   } catch {
     if (current === request) status("Не удалось загрузить профиль. Попробуй обновить его ещё раз.");
   } finally {
     if (current === request) {
-      byId("refresh").disabled = false;
+      profileBusy = false;
+      refreshAfter = Date.now() + refreshCooldownMs;
+      refreshTimer = setTimeout(() => { byId("refresh").disabled = false; }, refreshCooldownMs);
       render();
     }
   }
@@ -165,8 +170,10 @@ if (!url || !publishableKey) {
   client = window.supabase.createClient(url, publishableKey, {auth: {flowType: "pkce"}});
   client.auth.onAuthStateChange((event, session) => {
     const nextUser = session?.user || null;
-    if (event !== "INITIAL_SESSION" && nextUser?.id === user?.id) return;
+    if (user !== undefined && nextUser?.id === user?.id) return;
     ++request;
+    clearTimeout(refreshTimer);
+    profileBusy = false; refreshAfter = 0;
     user = nextUser;
     profile = null;
     draft = defaults(); loaded = false; saving = false;
