@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1e1820"><title>Lilittiti Den — кабинет зрителя</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script><script defer src="catalog.js"></script>
+  <script defer src="vendor/supabase.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><span aria-hidden="true">♢</span> Lilittiti Den</span>
+<button id="auth">Войти через Twitch</button></div></header>
+<main class="wrap">
+<section class="hero"><div><h1>Кабинет<br><em>зрителя</em></h1>
+<p id="status" role="status">Войди через Twitch, чтобы увидеть свой баланс и выпавшие предметы.</p>
+<button id="refresh" hidden>Обновить профиль</button></div>
+<dl class="ticket"><div><dt>Баланс душ</dt><dd id="souls">—</dd></div>
+<div><dt>Собрано предметов</dt><dd id="progress">—</dd></div></dl></section>
+<section aria-label="Предметы"><div class="controls"><div class="tabs" role="group" aria-label="Раздел">
+<button id="all" aria-pressed="true">Гардероб</button><button id="owned" aria-pressed="false" disabled>Моя коллекция</button></div>
+<label>Редкость <select id="rarity"><option value="">Все редкости</option></select></label></div>
+<ul id="items"></ul><p id="empty" hidden></p></section>
+</main></body></html>
