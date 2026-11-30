@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 112" fill="none" stroke="#90395d" stroke-linejoin="round">
+  <defs>
+    <pattern id="hatch" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(32)">
+      <path d="M0 0V3" stroke-width=".8"/>
+    </pattern>
+    <ellipse id="loop" cx="0" cy="-19" rx="12" ry="30"/>
+    <g id="quarter">
+      <use href="#loop"/><use href="#loop" transform="rotate(15)"/>
+      <use href="#loop" transform="rotate(30)"/><use href="#loop" transform="rotate(45)"/>
+      <use href="#loop" transform="rotate(60)"/><use href="#loop" transform="rotate(75)"/>
+    </g>
+    <g id="wing">
+      <path d="M86 56Q69 37 35 31Q44 40 44 58Q56 48 64 54Q69 58 68 66Q76 58 85 65Z" fill="url(#hatch)" stroke-width="1.8"/>
+      <path d="M39 34Q55 39 64 54M42 35Q67 43 77 59" stroke-width=".9"/>
+    </g>
+  </defs>
+  <g transform="translate(100 56) scale(1.9 1)" stroke-width=".52" opacity=".77">
+    <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+    <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+    <ellipse rx="50.5" ry="50.5"/><ellipse rx="48" ry="48" stroke-dasharray="1 1.5"/>
+  </g>
+  <ellipse cx="100" cy="56" rx="58" ry="29" fill="#fff9fc" stroke-width=".8"/>
+  <ellipse cx="100" cy="56" rx="55.5" ry="26.5" stroke-width=".65"/>
+  <path d="M43 56h-9m132 0h-9M100 21l2.5 4-2.5 4-2.5-4Zm0 62 2.5 4-2.5 4-2.5-4Z" fill="#90395d" stroke-width=".65"/>
+  <use href="#wing"/><use href="#wing" transform="translate(200) scale(-1 1)"/>
+  <path d="M94 46Q83 40 86 28Q88 37 97 42Zm12 0Q117 40 114 28Q112 37 103 42Z" fill="#90395d"/>
+  <path d="M100 78C94 70 80 63 80 53C80 41 94 38 100 49C106 38 120 41 120 53C120 63 106 70 100 78Z" fill="url(#hatch)" stroke-width="2.4"/>
+  <path d="M85 52Q86 44 93 47m8 25q13-11 14-17" stroke-width="1.1" stroke-linecap="round"/>
+</svg>
