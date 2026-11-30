@@ -20,7 +20,7 @@ function updatePreview() {
   if (!frame?.renderChatPreview) return;
   const account = twitchAccount();
   frame.renderChatPreview({...account, ...previewIdentity, name:previewIdentity.name || account.name,
-    avatar:previewIdentity.avatar || account.avatar, channelId:window.wardrobeConfig.channelId},
+    avatar:previewIdentity.avatar || account.avatar},
     draft, items.find(i => i.id === draft.badge));
 }
 async function loadPreviewIdentity() {
@@ -29,19 +29,21 @@ async function loadPreviewIdentity() {
   const version = ++previewVersion;
   previewReadAt = Date.now();
   try {
-    const state = await window.twitchPreview.read(account.id, previewToken);
+    const {data:channel, error} = await client.rpc("my_chat_preview");
+    if (version !== previewVersion) return;
+    if (error) throw error;
+    if (previewIdentity.channelId !== channel?.id) { previewIdentity = {}; updatePreview(); }
+    const state = await window.twitchPreview.read(account.id, previewToken, channel);
     if (version !== previewVersion) return;
     previewIdentity = state;
-    byId("channelBadges").hidden = !!state.canRead;
     let notice = "";
-    if (state.canRead && !state.inChannel) notice = "Канальные бейджи временно недоступны. Попробуй обновить профиль.";
-    else if (state.twitchBadges.some(b => !b.imageUrl)) notice = "Часть значков Twitch пока не загрузилась.";
+    if (!channel) notice = "Ожидаем подключение Twitch-канала в Streamer.bot.";
+    else if (!state.inChannel && account.id !== channel.id) notice = "Бейджи канала появятся после сообщения в чате @" + channel.login + ".";
     byId("previewStatus").textContent = notice;
     updatePreview();
   } catch {
     if (version !== previewVersion) return;
     byId("previewStatus").textContent = "Не удалось обновить оформление Twitch.";
-    byId("channelBadges").hidden = !!previewIdentity.canRead;
   }
 }
 byId("preview").addEventListener("load",updatePreview);
@@ -194,7 +196,6 @@ if (!url || !publishableKey) {
     }
     ++previewVersion;
     previewToken = session?.provider_token || null; previewReadAt = 0; previewIdentity = {};
-    byId("channelBadges").hidden = true;
     byId("previewStatus").textContent = "";
     ++request;
     clearTimeout(refreshTimer);
@@ -204,7 +205,7 @@ if (!url || !publishableKey) {
     draft = defaults(); loaded = false; saving = false;
     byId("saved").textContent = "";
     render();
-    if (user) { setTimeout(loadProfile, 0); loadAppearance(user); loadPreviewIdentity(); }
+    if (user) { setTimeout(() => { loadProfile(); loadPreviewIdentity(); }, 0); loadAppearance(user); }
     else status("Войди через Twitch, чтобы увидеть свой баланс и выпавшие предметы.");
   });
   function signIn() {
@@ -212,12 +213,6 @@ if (!url || !publishableKey) {
       scopes:"chat:read", redirectTo:new URL("./", location.href).href
     }});
   }
-  byId("channelBadges").onclick = async () => {
-    try {
-      const {error} = await signIn();
-      if (error) throw error;
-    } catch { byId("previewStatus").textContent = "Не удалось открыть Twitch."; }
-  };
   byId("auth").onclick = async () => {
     byId("auth").disabled = true;
     try {

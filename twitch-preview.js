@@ -1,6 +1,5 @@
 window.twitchPreview = (() => {
   "use strict";
-  const {channelLogin, channelId} = window.wardrobeConfig;
   const catalogs = new Map();
   async function json(url, headers) {
     const response = await fetch(url, {headers, credentials:"omit", redirect:"error", signal:AbortSignal.timeout(6500)});
@@ -20,7 +19,7 @@ window.twitchPreview = (() => {
     return catalogs.get(url).result;
   }
 
-  async function images(badges, headers) {
+  async function images(badges, headers, channelId) {
     if (!badges.length) return [];
     const helix = "https://api.twitch.tv/helix/chat/badges";
     const [global, channel] = await Promise.all([
@@ -35,7 +34,7 @@ window.twitchPreview = (() => {
   }
 
   // USERSTATE is sent on JOIN. Close immediately after reading our own channel metadata.
-  function channelState(token, login) {
+  function channelState(token, login, channelLogin) {
     return new Promise((resolve, reject) => {
       const socket = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
       const timeout = setTimeout(() => finish(null), 8000);
@@ -71,25 +70,34 @@ window.twitchPreview = (() => {
     });
   }
 
-  async function read(id, token) {
+  async function read(id, token, binding) {
     if (!/^\d+$/.test(id)) throw new Error("Missing Twitch ID");
     let canRead = false;
-    if (token) {
+    const channel = /^\d+$/.test(binding?.id) && /^[a-z0-9_]{1,25}$/.test(binding?.login) ? binding : null;
+    if (token && channel) {
       const auth = await json("https://id.twitch.tv/oauth2/validate", {Authorization:"OAuth " + token}).catch(() => null);
       canRead = auth?.user_id === id && auth.scopes?.includes("chat:read") && /^[a-z0-9_]+$/.test(auth.login);
       if (canRead) {
-        const state = await channelState(token, auth.login).catch(() => null);
+        const state = await channelState(token, auth.login, channel.login).catch(() => null);
         if (state) {
           const headers = {Authorization:"Bearer " + token, "Client-Id":auth.client_id};
-          return {...state, twitchBadges:await images(state.badges, headers), canRead, inChannel:true};
+          return {...state, twitchBadges:await images(state.badges, headers, channel.id), channelId:channel.id, inChannel:true};
         }
       }
     }
-    const [viewer] = await json("https://api.ivr.fi/v2/twitch/user?id=" + id);
-    if (viewer?.id !== id) throw new Error("Twitch profile unavailable");
-    const badges = (viewer.badges || []).map(b => ({set:b.setID, version:b.version, title:b.title}));
-    return {name:viewer.displayName, color:viewer.chatColor, avatar:viewer.logo,
-      twitchBadges:await images(badges), canRead, inChannel:false};
+    const snapshot = channel?.snapshot?.channelId === channel?.id ? channel?.snapshot : null;
+    const result = await json("https://api.ivr.fi/v2/twitch/user?id=" + id).catch(() => []);
+    const viewer = result.find(v => v.id === id);
+    const identity = {name:viewer?.displayName, color:viewer?.chatColor, avatar:viewer?.logo, channelId:channel?.id};
+    if (snapshot && Array.isArray(snapshot.twitchBadges)) {
+      return {...identity, ...snapshot, color:snapshot.color || identity.color, inChannel:true};
+    }
+    if (!viewer && id !== channel?.id) throw new Error("Twitch profile unavailable");
+    const roles = new Set(["broadcaster","moderator","vip","subscriber","founder","bits","sub-gifter"]);
+    const badges = (viewer?.badges || []).filter(b => !roles.has(b.setID))
+      .map(b => ({set:b.setID, version:b.version, title:b.title}));
+    if (id === channel?.id) badges.unshift({set:"broadcaster", version:"1"});
+    return {...identity, twitchBadges:await images(badges), inChannel:false};
   }
   return {read};
 })();
